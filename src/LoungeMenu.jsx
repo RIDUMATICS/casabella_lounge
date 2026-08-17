@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
-import { Plus, X, Trash2, Lock, Unlock, Save, PenLine } from "lucide-react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { Plus, X, Trash2, Lock, Unlock, Save, PenLine, Search } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "./supabase";
 
 const DEFAULT_CATEGORIES = [
@@ -10,6 +10,8 @@ const DEFAULT_CATEGORIES = [
   { id: "cat_f5", name: "Pasta Collection" },
   { id: "cat_f6", name: "Peppered Specials" },
   { id: "cat_f7", name: "Signature Platters" },
+  { id: "cat_mk", name: "Mocktails" },
+  { id: "cat_ck", name: "Cocktails" },
   { id: "cat_1", name: "Mixer" },
   { id: "cat_2", name: "Shisha Flavor" },
   { id: "cat_3", name: "Vodka" },
@@ -77,6 +79,30 @@ const DEFAULT_ITEMS = [
   { id: "sp5", category: "Signature Platters", name: "THE SNAIL SOCIETY (Serves 3-5 Guests)", description: "Peppered Snails, Chicken Wings, Yam Bites, Sweet Potato Wedges, Plantain Cubes, Signature Pepper Sauce, House Dips", price: 85000 },
   { id: "sp6", category: "Signature Platters", name: "CASABELLA ROYAL FEAST (Serves 6-8 Guests)", description: "Whole Grilled Croaker, Firewood Chicken, Lemon Glazed Turkey, Asun, Chicken Wings, Chicken Tacos, Signature Jollof Rice, Coconut Rice, Plantain Boats, Premium Sauces", price: 135000 },
   { id: "sp7", category: "Signature Platters", name: "CASA BELLA GRANDE VIP CELEBRATION FEAST (Serves 8-12 Guests)", description: "Whole Grilled Croaker, Jumbo Prawns, Peppered Snails, Firewood Chicken, Asun, Chicken Wings, Chicken Tacos, Signature Jollof Rice, Coconut Rice, Native Rice, Plantain Boats, Premium Signature Sauces", price: 195000 },
+
+  // Mocktails
+  { id: "mk1", category: "Mocktails", name: "Tropical Sunset", description: "Pineapple juice, orange juice, grenadine, ice", price: 8000 },
+  { id: "mk2", category: "Mocktails", name: "Virgin Mojito", description: "Mint leaves, lime juice, sugar syrup, soda water", price: 8000 },
+  { id: "mk3", category: "Mocktails", name: "Blue Lagoon Mocktail", description: "Blue curaçao syrup, lemonade, lime juice", price: 8000 },
+  { id: "mk4", category: "Mocktails", name: "Strawberry Basil Cooler", description: "Strawberries, basil leaves, lemon juice, sugar syrup, soda water", price: 8500 },
+  { id: "mk5", category: "Mocktails", name: "Cucumber Mint Splash", description: "Cucumber slices, mint leaves, lime juice, soda water", price: 8000 },
+  { id: "mk6", category: "Mocktails", name: "Mango Passion Fizz", description: "Mango puree, passion fruit syrup, soda water", price: 8000 },
+  { id: "mk7", category: "Mocktails", name: "Watermelon Breeze", description: "Watermelon juice, lime juice, mint garnish", price: 8000 },
+  { id: "mk8", category: "Mocktails", name: "Coconut Paradise", description: "Coconut cream, pineapple juice, coconut syrup", price: 8000 },
+  { id: "mk9", category: "Mocktails", name: "Berry Lemon Sparkler", description: "Mixed berries, lemon juice, sugar syrup, soda water", price: 8500 },
+  { id: "mk10", category: "Mocktails", name: "Ginger Citrus Punch", description: "Orange juice, lemon juice, ginger syrup, soda water", price: 8500 },
+
+  // Cocktails
+  { id: "ck1", category: "Cocktails", name: "Mojito", description: "White rum, lime juice, sugar, mint leaves, soda water", price: 10000 },
+  { id: "ck2", category: "Cocktails", name: "Margarita", description: "Tequila, triple sec, lime juice", price: 12000 },
+  { id: "ck3", category: "Cocktails", name: "Cosmopolitan", description: "Vodka, triple sec, lime juice, cranberry juice", price: 10000 },
+  { id: "ck4", category: "Cocktails", name: "Daiquiri", description: "White rum, lime juice, simple syrup", price: 10000 },
+  { id: "ck5", category: "Cocktails", name: "Whiskey Sour", description: "Whiskey, lemon juice, sugar syrup", price: 12000 },
+  { id: "ck6", category: "Cocktails", name: "Long Island Iced Tea", description: "Vodka, gin, tequila, white rum, triple sec, lemon juice, cola", price: 15000 },
+  { id: "ck7", category: "Cocktails", name: "Pina Colada", description: "White rum, pineapple juice, coconut cream", price: 10000 },
+  { id: "ck8", category: "Cocktails", name: "Tequila Sunrise", description: "Tequila, orange juice, grenadine", price: 10000 },
+  { id: "ck9", category: "Cocktails", name: "Negroni", description: "Gin, campari, sweet vermouth", price: 10000 },
+  { id: "ck10", category: "Cocktails", name: "Old Fashioned", description: "Whiskey, sugar, bitters", price: 10000 },
 
   // Mixer
   { id: "m1", category: "Mixer", name: "COKE/SPIRIT/TONIC/SODA", description: "Chilled classic carbonated soft drink or premium mixer", price: 2000 },
@@ -146,10 +172,10 @@ const DEFAULT_ITEMS = [
   { id: "t4", category: "Tequila", name: "CASAMINGO BLANCO", description: "Ultra-premium Casamigos blanco with sweet agave and crisp citrus finish", price: 500000 },
   { id: "t5", category: "Tequila", name: "CASAMINGO REPOSSADO", description: "Casamigos reposado aged 7 months in American white oak barrels", price: 330000 },
   { id: "t6", category: "Tequila", name: "MAGNUN CASAMIGO", description: "Magnum bottle of Casamigos premium tequila", price: 350000 },
-  { id: "t7", category: "Tequila", name: "DON JULIO REPOSADO", description: "Golden reposado aged 8 months with hints of dark chocolate and vanilla", price: 455000 },
-  { id: "t8", category: "Tequila", name: "DON JULIO 1942", description: "Legendary luxury añejo tequila handcrafted in small batches", price: 305000 },
-  { id: "t9", category: "Tequila", name: "PATRON BLANCO", description: "Smooth Silver Patrón tequila distilled in small copper pot stills", price: 650000 },
-  { id: "t10", category: "Tequila", name: "VOLCAN", description: "Volcán de Mi Tierra tequila blending lowland and highland blue agave", price: 105000 },
+  { id: "t7", category: "Tequila", name: "DON JULIO REPOSADO", description: "Golden reposado aged 8 months with hints of dark chocolate and vanilla", price: 305000 },
+  { id: "t8", category: "Tequila", name: "DON JULIO 1942", description: "Legendary luxury añejo tequila handcrafted in small batches", price: 650000 },
+  { id: "t9", category: "Tequila", name: "PATRON BLANCO", description: "Smooth Silver Patrón tequila distilled in small copper pot stills", price: 105000 },
+  { id: "t10", category: "Tequila", name: "VOLCAN", description: "Volcán de Mi Tierra tequila blending lowland and highland blue agave", price: 125000 },
 
   // Wine
   { id: "wn1", category: "Wine", name: "CARLO ROSSI", description: "Smooth medium-bodied red wine with fresh berry notes", price: 40000 },
@@ -203,6 +229,9 @@ export default function LoungeMenu() {
     const [pinInput, setPinInput] = useState("");
     const [pinError, setPinError] = useState("");
     const [activeCategory, setActiveCategory] = useState("all");
+    const [searchQuery, setSearchQuery] = useState("");
+    const [showBackToTop, setShowBackToTop] = useState(false);
+    const sectionRefs = useRef({});
 
     // Item draft state
     const [editingId, setEditingId] = useState(null);
@@ -427,7 +456,55 @@ export default function LoungeMenu() {
     }, []);
 
     const categoryNames = ["all", ...categories.map((c) => c.name)];
-    const visibleItems = activeCategory === "all" ? items : items.filter((i) => i.category === activeCategory);
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+
+    const visibleItems = items.filter((item) => {
+        if (!normalizedQuery) return true;
+        const matchesName = (item.name || "").toLowerCase().includes(normalizedQuery);
+        const matchesDescription = (item.description || "").toLowerCase().includes(normalizedQuery);
+        const matchesCatName = (item.category || "").toLowerCase().includes(normalizedQuery);
+        return matchesName || matchesDescription || matchesCatName;
+    });
+
+    // Scroll-to-section handler
+    function scrollToCategory(cat) {
+        if (cat === "all") {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            setActiveCategory("all");
+            return;
+        }
+        const el = sectionRefs.current[cat];
+        if (el) {
+            const offset = 72; // height of sticky nav
+            const top = el.getBoundingClientRect().top + window.scrollY - offset;
+            window.scrollTo({ top, behavior: "smooth" });
+        }
+    }
+
+    // Back-to-top scroll listener
+    useEffect(() => {
+        function onScroll() {
+            setShowBackToTop(window.scrollY > 300);
+        }
+        window.addEventListener("scroll", onScroll, { passive: true });
+        return () => window.removeEventListener("scroll", onScroll);
+    }, []);
+
+    // IntersectionObserver: highlight active category tab as sections scroll into view
+    useEffect(() => {
+        if (normalizedQuery) return; // skip while searching
+        const observers = [];
+        Object.entries(sectionRefs.current).forEach(([cat, el]) => {
+            if (!el) return;
+            const obs = new IntersectionObserver(
+                ([entry]) => { if (entry.isIntersecting) setActiveCategory(cat); },
+                { rootMargin: "-30% 0px -60% 0px", threshold: 0 }
+            );
+            obs.observe(el);
+            observers.push(obs);
+        });
+        return () => observers.forEach((o) => o.disconnect());
+    }, [categories, normalizedQuery]);
 
     function tryUnlock() {
         if (pinInput === settings.pin) {
@@ -552,49 +629,201 @@ export default function LoungeMenu() {
                 <div style={{ width: 48, height: 1, background: brass, margin: "20px auto 0" }} />
             </div>
 
-            {/* Category tabs */}
-            <div className="lm-scrollbar" style={{ display: "flex", gap: 24, overflowX: "auto", padding: "20px 24px", borderBottom: `1px solid ${line}` }}>
-                {categoryNames.map((c) => (
-                    <button
-                        key={c}
-                        onClick={() => setActiveCategory(c)}
-                        className="lm-tab"
+            {/* Category tabs (Fixed on scroll) */}
+            <div
+                style={{
+                    position: "sticky",
+                    top: 0,
+                    zIndex: 30,
+                    background: "rgba(21, 17, 13, 0.95)",
+                    backdropFilter: "blur(12px)",
+                    WebkitBackdropFilter: "blur(12px)",
+                    borderBottom: `1px solid ${line}`,
+                    boxShadow: "0 4px 20px rgba(0,0,0,0.25)",
+                }}
+            >
+                <div
+                    className="lm-scrollbar"
+                    style={{
+                        display: "flex",
+                        gap: 24,
+                        overflowX: "auto",
+                        padding: "16px 24px",
+                        maxWidth: 720,
+                        margin: "0 auto",
+                    }}
+                >
+                    {categoryNames.map((c) => (
+                        <button
+                            key={c}
+                            onClick={() => scrollToCategory(c)}
+                            className="lm-tab"
+                            style={{
+                                background: "none",
+                                border: "none",
+                                cursor: "pointer",
+                                whiteSpace: "nowrap",
+                                fontFamily: "'Inter', sans-serif",
+                                fontSize: 13,
+                                letterSpacing: 1,
+                                textTransform: "uppercase",
+                                color: activeCategory === c ? brass : muted,
+                                paddingBottom: 6,
+                                borderBottom: activeCategory === c ? `2px solid ${brass}` : "2px solid transparent",
+                                fontWeight: activeCategory === c ? 600 : 400,
+                                transition: "color 0.2s, border-color 0.2s",
+                            }}
+                        >
+                            {c === "all" ? "All" : c}
+                        </button>
+                    ))}
+                </div>
+            </div>
+
+            {/* Search bar */}
+            <div style={{ maxWidth: 640, margin: "0 auto", padding: "18px 24px 4px" }}>
+                <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                    <Search
+                        size={15}
+                        style={{ position: "absolute", left: 14, color: searchQuery ? brass : muted, pointerEvents: "none" }}
+                    />
+                    <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search dishes, drinks, spirits, or flavors..."
                         style={{
-                            background: "none", border: "none", cursor: "pointer", whiteSpace: "nowrap",
-                            fontFamily: "'Inter', sans-serif", fontSize: 13, letterSpacing: 1, textTransform: "uppercase",
-                            color: activeCategory === c ? brass : muted,
-                            paddingBottom: 6,
-                            borderBottom: activeCategory === c ? `1px solid ${brass}` : "1px solid transparent",
+                            width: "100%",
+                            background: bgPanel,
+                            border: `1px solid ${searchQuery ? brass : line}`,
+                            color: cream,
+                            borderRadius: 22,
+                            padding: "10px 38px 10px 38px",
+                            fontFamily: "'Inter', sans-serif",
+                            fontSize: 13,
+                            outline: "none",
+                            transition: "border-color 0.2s ease",
                         }}
-                    >
-                        {c === "all" ? "All" : c}
-                    </button>
-                ))}
+                    />
+                    {searchQuery && (
+                        <button
+                            onClick={() => setSearchQuery("")}
+                            style={{
+                                position: "absolute",
+                                right: 12,
+                                background: "none",
+                                border: "none",
+                                color: muted,
+                                cursor: "pointer",
+                                display: "flex",
+                                alignItems: "center",
+                                padding: 4,
+                            }}
+                            title="Clear search"
+                        >
+                            <X size={14} />
+                        </button>
+                    )}
+                </div>
+                {searchQuery && (
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8, padding: "0 6px", fontSize: 12, color: muted }}>
+                        <span>
+                            Found <strong style={{ color: brass }}>{visibleItems.length}</strong> {visibleItems.length === 1 ? "item" : "items"} matching "{searchQuery}"
+                        </span>
+                        <button
+                            onClick={() => setSearchQuery("")}
+                            style={{ background: "none", border: "none", color: brass, fontSize: 12, cursor: "pointer", textDecoration: "underline" }}
+                        >
+                            Clear
+                        </button>
+                    </div>
+                )}
             </div>
 
             {/* Menu list */}
-            <div style={{ maxWidth: 640, margin: "0 auto", padding: "16px 24px 40px" }}>
+            <div style={{ maxWidth: 640, margin: "0 auto", padding: "12px 24px 40px" }}>
                 {visibleItems.length === 0 && (
-                    <div style={{ color: muted, textAlign: "center", padding: "40px 0", fontSize: 14 }}>
-                        Nothing in this category yet.
+                    <div style={{ color: muted, textAlign: "center", padding: "48px 0", fontSize: 14 }}>
+                        {searchQuery ? (
+                            <div>
+                                <div style={{ fontSize: 16, color: cream, marginBottom: 6 }}>No items found</div>
+                                <div style={{ fontSize: 13, color: muted, marginBottom: 14 }}>
+                                    We couldn't find anything matching "<span style={{ color: brass }}>{searchQuery}</span>"
+                                    {activeCategory !== "all" && ` in ${activeCategory}`}.
+                                </div>
+                                <button
+                                    onClick={() => setSearchQuery("")}
+                                    style={{
+                                        background: "none",
+                                        border: `1px solid ${brass}`,
+                                        color: brass,
+                                        borderRadius: 6,
+                                        padding: "6px 14px",
+                                        fontSize: 12,
+                                        cursor: "pointer",
+                                    }}
+                                >
+                                    Clear search
+                                </button>
+                            </div>
+                        ) : (
+                            "Nothing in this category yet."
+                        )}
                     </div>
                 )}
-                {visibleItems.map((item) => (
-                    <div
-                        key={item.id}
-                        className="lm-row"
-                        style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16, padding: "18px 8px", borderBottom: `1px solid ${line}` }}
-                    >
-                        <div style={{ flex: 1 }}>
-                            <div className="lm-serif" style={{ fontSize: 18, color: cream, marginBottom: 4 }}>{item.name}</div>
-                            {item.description && <div style={{ fontSize: 13, color: muted, lineHeight: 1.5 }}>{item.description}</div>}
-                            <div style={{ fontSize: 11, letterSpacing: 1, color: brass, textTransform: "uppercase", marginTop: 6 }}>{item.category}</div>
+                {(() => {
+                    // Group visibleItems by category, preserving order
+                    const groups = [];
+                    const seen = {};
+                    visibleItems.forEach((item) => {
+                        if (!seen[item.category]) {
+                            seen[item.category] = true;
+                            groups.push({ category: item.category, items: [] });
+                        }
+                        groups[groups.length - 1].items.push(item);
+                    });
+                    return groups.map((group) => (
+                        <div key={group.category}>
+                            {/* Category section header */}
+                            <div
+                                ref={(el) => { sectionRefs.current[group.category] = el; }}
+                                style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: 12,
+                                    padding: "28px 8px 10px",
+                                }}>
+                                <div style={{
+                                    fontSize: 11,
+                                    fontWeight: 700,
+                                    letterSpacing: 2.5,
+                                    textTransform: "uppercase",
+                                    color: brass,
+                                    whiteSpace: "nowrap",
+                                }}>
+                                    {group.category}
+                                </div>
+                                <div style={{ flex: 1, height: 1, background: line }} />
+                            </div>
+                            {/* Items in this category */}
+                            {group.items.map((item) => (
+                                <div
+                                    key={item.id}
+                                    className="lm-row"
+                                    style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16, padding: "14px 8px", borderBottom: `1px solid ${line}` }}
+                                >
+                                    <div style={{ flex: 1 }}>
+                                        <div className="lm-serif" style={{ fontSize: 17, color: cream, marginBottom: 4 }}>{item.name}</div>
+                                        {item.description && <div style={{ fontSize: 13, color: muted, lineHeight: 1.5 }}>{item.description}</div>}
+                                    </div>
+                                    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", minWidth: 96 }}>
+                                        <div className="lm-mono" style={{ fontSize: 15, color: cream }}>{naira(item.price)}</div>
+                                    </div>
+                                </div>
+                            ))}
                         </div>
-                        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", minWidth: 96 }}>
-                            <div className="lm-mono" style={{ fontSize: 15, color: cream }}>{naira(item.price)}</div>
-                        </div>
-                    </div>
-                ))}
+                    ));
+                })()}
             </div>
 
             {/* Admin toggle */}
@@ -607,6 +836,37 @@ export default function LoungeMenu() {
                 }}
             >
                 {authed ? <Unlock size={13} /> : <Lock size={13} />} Admin
+            </button>
+
+            {/* Back to top button */}
+            <button
+                onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                style={{
+                    position: "fixed",
+                    bottom: 28,
+                    right: 20,
+                    zIndex: 40,
+                    background: brass,
+                    border: "none",
+                    borderRadius: "50%",
+                    width: 44,
+                    height: 44,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    cursor: "pointer",
+                    boxShadow: "0 4px 18px rgba(0,0,0,0.4)",
+                    opacity: showBackToTop ? 1 : 0,
+                    pointerEvents: showBackToTop ? "auto" : "none",
+                    transform: showBackToTop ? "translateY(0)" : "translateY(12px)",
+                    transition: "opacity 0.25s ease, transform 0.25s ease",
+                }}
+                aria-label="Back to top"
+            >
+                {/* Chevron up arrow */}
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={bgDeep} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="18 15 12 9 6 15" />
+                </svg>
             </button>
 
             {/* Admin panel */}
