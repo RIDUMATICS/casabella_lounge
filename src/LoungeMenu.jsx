@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Plus, X, Trash2, Lock, Unlock, Save, PenLine, Search } from "lucide-react";
+import { Plus, X, Trash2, Lock, Unlock, Save, PenLine, Search, ChevronDown, ChevronRight } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "./supabase";
 
 const DEFAULT_CATEGORIES = [
@@ -237,6 +237,7 @@ export default function LoungeMenu() {
     const [editingId, setEditingId] = useState(null);
     const [draft, setDraft] = useState(null);
     const [saveNote, setSaveNote] = useState("");
+    const [collapsedCategories, setCollapsedCategories] = useState({});
 
     // Category draft state
     const [editingCatId, setEditingCatId] = useState(null);
@@ -580,6 +581,21 @@ export default function LoungeMenu() {
             setEditingId(null);
             setDraft(null);
         }
+    }
+
+    function toggleCategory(category) {
+        setCollapsedCategories((prev) => ({ ...prev, [category]: prev[category] === false }));
+    }
+
+    const itemGroups = categories
+        .map((category) => ({
+            category: category.name,
+            items: items.filter((item) => item.category === category.name),
+        }));
+
+    const uncategorizedItems = items.filter((item) => !categories.some((category) => category.name === item.category));
+    if (uncategorizedItems.length > 0) {
+        itemGroups.push({ category: "Uncategorized", items: uncategorizedItems });
     }
 
     const brass = "#c9a15a";
@@ -1006,22 +1022,55 @@ export default function LoungeMenu() {
                                         </div>
                                     )}
 
-                                    {items.map((item) => (
-                                        <div key={item.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderBottom: `1px solid ${line}` }}>
-                                            <div>
-                                                <div style={{ fontSize: 13, color: cream }}>{item.name}</div>
-                                                <div className="lm-mono" style={{ fontSize: 11, color: muted }}>{item.category} · {naira(item.price)}</div>
-                                            </div>
-                                            <div style={{ display: "flex", gap: 6 }}>
-                                                <button onClick={() => startEdit(item)} style={{ background: "none", border: "none", color: brass, cursor: "pointer" }}>
-                                                    <PenLine size={15} />
+                                    {itemGroups.map((group) => {
+                                        const isCollapsed = collapsedCategories[group.category] !== false;
+                                        return (
+                                            <div key={group.category} style={{ marginBottom: 12 }}>
+                                                <button
+                                                    onClick={() => toggleCategory(group.category)}
+                                                    aria-expanded={!isCollapsed}
+                                                    style={{
+                                                        width: "100%",
+                                                        display: "flex",
+                                                        alignItems: "center",
+                                                        gap: 6,
+                                                        background: "none",
+                                                        border: "none",
+                                                        borderBottom: `1px solid ${line}`,
+                                                        color: brass,
+                                                        padding: "10px 0 8px",
+                                                        cursor: "pointer",
+                                                        textAlign: "left",
+                                                    }}
+                                                >
+                                                    {isCollapsed ? <ChevronRight size={15} /> : <ChevronDown size={15} />}
+                                                    <span className="lm-serif" style={{ fontSize: 14 }}>{group.category}</span>
+                                                    <span style={{ color: muted, fontSize: 11, marginLeft: "auto" }}>
+                                                        {group.items.length} {group.items.length === 1 ? "item" : "items"}
+                                                    </span>
                                                 </button>
-                                                <button onClick={() => deleteItem(item.id)} style={{ background: "none", border: "none", color: "#c96060", cursor: "pointer" }}>
-                                                    <Trash2 size={15} />
-                                                </button>
+                                                {!isCollapsed && group.items.length === 0 && (
+                                                    <div style={{ color: muted, fontSize: 12, padding: "12px 0" }}>No items in this category.</div>
+                                                )}
+                                                {!isCollapsed && group.items.map((item) => (
+                                                    <div key={item.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderBottom: `1px solid ${line}` }}>
+                                                        <div>
+                                                            <div style={{ fontSize: 13, color: cream }}>{item.name}</div>
+                                                            <div className="lm-mono" style={{ fontSize: 11, color: muted }}>{item.category} · {naira(item.price)}</div>
+                                                        </div>
+                                                        <div style={{ display: "flex", gap: 6 }}>
+                                                            <button onClick={() => startEdit(item)} style={{ background: "none", border: "none", color: brass, cursor: "pointer" }} aria-label={`Edit ${item.name}`}>
+                                                                <PenLine size={15} />
+                                                            </button>
+                                                            <button onClick={() => deleteItem(item.id)} style={{ background: "none", border: "none", color: "#c96060", cursor: "pointer" }} aria-label={`Delete ${item.name}`}>
+                                                                <Trash2 size={15} />
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                ))}
                                             </div>
-                                        </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             </div>
                         )}
